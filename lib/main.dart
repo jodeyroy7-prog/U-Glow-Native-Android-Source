@@ -2,7 +2,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-void main()=>runApp(const UGlowApp());
+void main()=>runApp(const MaterialApp(debugShowCheckedModeBanner:false,home:UGlowSplash()));
+
+class UGlowSplash extends StatefulWidget {
+ const UGlowSplash({super.key});
+ @override State<UGlowSplash> createState()=>_UGlowSplashState();
+}
+class _UGlowSplashState extends State<UGlowSplash> {
+ static const messages=['Waking up the glow…','Preparing your capsule…','Tuning the Galaxy effects…','Almost ready…'];
+ int index=0; Timer? timer;
+ @override void initState(){super.initState();timer=Timer.periodic(const Duration(milliseconds:650),(_){if(mounted)setState(()=>index=(index+1)%messages.length);});Future.delayed(const Duration(milliseconds:2600),(){if(!mounted)return;timer?.cancel();Navigator.of(context).pushReplacement(MaterialPageRoute(builder:(_)=>const UGlowApp()));});}
+ @override void dispose(){timer?.cancel();super.dispose();}
+ @override Widget build(BuildContext context)=>Scaffold(backgroundColor:bg,body:Center(child:Column(mainAxisSize:MainAxisSize.min,children:[Container(width:104,height:104,decoration:BoxDecoration(borderRadius:BorderRadius.circular(32),gradient:const LinearGradient(colors:[violet,aqua]),boxShadow:[BoxShadow(color:violet.withValues(alpha:.35),blurRadius:34)]),child:const Icon(Icons.brightness_7_rounded,color:bg,size:58)),const SizedBox(height:25),const Text('U-GLOW',style:TextStyle(fontSize:25,fontWeight:FontWeight.w900,letterSpacing:4)),const SizedBox(height:8),const Text('Make your Galaxy yours',style:TextStyle(color:Colors.white54,fontSize:12)),const SizedBox(height:36),const SizedBox(width:28,height:28,child:CircularProgressIndicator(strokeWidth:2.5,color:aqua)),const SizedBox(height:16),AnimatedSwitcher(duration:const Duration(milliseconds:220),child:Text(messages[index],key:ValueKey(index),style:const TextStyle(color:Colors.white60,fontSize:12)))])));
+}
 const bg=Color(0xFF090D18), panel=Color(0xFF171F31), violet=Color(0xFF9B8CFF), aqua=Color(0xFF6DE7E0);
 class UGlowApp extends StatefulWidget { const UGlowApp({super.key}); @override State<UGlowApp> createState()=>_UGlowAppState(); }
 class _UGlowAppState extends State<UGlowApp>{
