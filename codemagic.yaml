@@ -1,0 +1,20 @@
+workflows:
+  u-glow-android:
+    name: U-Glow Android APK
+    max_build_duration: 60
+    instance_type: linux_x2
+    environment:
+      flutter: stable
+    scripts:
+      - name: Generate Android project scaffolding
+        script: flutter create --platforms=android --org com.uglow --project-name u_glow .
+      - name: Apply U-Glow Android integration
+        script: |
+          cp -R android_custom/app/src/main/. android/app/src/main/
+          cp android_custom/app/build.gradle.kts android/app/build.gradle.kts
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Build debug APK
+        script: flutter build apk --debug
+    artifacts:
+      - build/app/outputs/flutter-apk/app-debug.apk
