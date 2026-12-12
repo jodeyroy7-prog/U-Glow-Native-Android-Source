@@ -1,5 +1,8 @@
 package com.uglow.app
 import android.content.Intent
+import android.content.ComponentName
+import android.app.NotificationManager
+import android.os.PowerManager
 import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
@@ -11,7 +14,14 @@ class MainActivity:FlutterActivity(){
  override fun configureFlutterEngine(engine:FlutterEngine){super.configureFlutterEngine(engine)
  MethodChannel(engine.dartExecutor.binaryMessenger,"com.uglow.app/system").setMethodCallHandler{call,result->
  when(call.method){
- "batteryInfo"->{val i=registerReceiver(null,IntentFilterCompat.battery());val level=i?.getIntExtra(BatteryManager.EXTRA_LEVEL,-1)?:-1;val scale=i?.getIntExtra(BatteryManager.EXTRA_SCALE,100)?:100;val status=i?.getIntExtra(BatteryManager.EXTRA_STATUS,-1)?:-1;result.success(mapOf("level" to if(level>=0&&scale>0)level*100/scale else -1,"charging" to(status==2||status==5)))}
+ "permissionStatus"->{
+ val nm=getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+ val enabled=Settings.Secure.getString(contentResolver,"enabled_notification_listeners") ?: ""
+ val listener=ComponentName(this,UGlowNotificationListener::class.java).flattenToString()
+ val pm=getSystemService(POWER_SERVICE) as PowerManager
+ result.success(mapOf("overlay" to Settings.canDrawOverlays(this),"notifications" to nm.areNotificationsEnabled(),"notificationAccess" to enabled.split(":").any{it.equals(listener,true)},"batteryExempt" to pm.isIgnoringBatteryOptimizations(packageName)))
+}
+"batteryInfo"->{val i=registerReceiver(null,IntentFilterCompat.battery());val level=i?.getIntExtra(BatteryManager.EXTRA_LEVEL,-1)?:-1;val scale=i?.getIntExtra(BatteryManager.EXTRA_SCALE,100)?:100;val status=i?.getIntExtra(BatteryManager.EXTRA_STATUS,-1)?:-1;result.success(mapOf("level" to if(level>=0&&scale>0)level*100/scale else -1,"charging" to(status==2||status==5)))}
  "startOverlay"->{if(!Settings.canDrawOverlays(this))result.error("NO_OVERLAY_PERMISSION","Allow Display over other apps first.",null) else {val s=Intent(this,CapsuleOverlayService::class.java);if(Build.VERSION.SDK_INT>=26)startForegroundService(s) else startService(s);result.success(true)}}
  "stopOverlay"->{stopService(Intent(this,CapsuleOverlayService::class.java));result.success(true)}
  "openOverlaySettings"->{startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:$packageName")));result.success(true)}
