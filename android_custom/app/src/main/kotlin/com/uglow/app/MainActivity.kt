@@ -16,6 +16,7 @@ class MainActivity:FlutterActivity(){
  "stopOverlay"->{stopService(Intent(this,CapsuleOverlayService::class.java));result.success(true)}
  "openOverlaySettings"->{startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:$packageName")));result.success(true)}
  "openNotificationSettings"->{startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));result.success(true)}
+ "requestNotificationPermission"->{if(Build.VERSION.SDK_INT>=33){requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS),77);result.success(true)}else{startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE,packageName));result.success(true)}}
  "openAppSettings"->{startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,Uri.parse("package:$packageName")));result.success(true)}
  "openBatterySettings"->{startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));result.success(true)}
  else->result.notImplemented()
