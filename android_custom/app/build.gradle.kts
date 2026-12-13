@@ -9,7 +9,7 @@ android {
  namespace="com.uglow.app"
  compileSdk=flutter.compileSdkVersion
  ndkVersion=flutter.ndkVersion
- defaultConfig { applicationId="com.uglow.app"; minSdk=23; targetSdk=flutter.targetSdkVersion; versionCode=6; versionName="1.0.5" }
+ defaultConfig { applicationId="com.uglow.app"; minSdk=23; targetSdk=flutter.targetSdkVersion; versionCode=7; versionName="1.0.6" }
  compileOptions { sourceCompatibility=JavaVersion.VERSION_17; targetCompatibility=JavaVersion.VERSION_17 }
 }
 kotlin {

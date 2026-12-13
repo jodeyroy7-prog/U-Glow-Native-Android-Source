@@ -1,58 +1,83 @@
 package com.uglow.app
-
+import android.animation.ValueAnimator
 import android.app.*
 import android.content.*
 import android.graphics.*
+import android.os.BatteryManager
 import android.os.Build
 import android.os.IBinder
 import android.view.*
-import android.view.animation.LinearInterpolator
-import android.animation.ValueAnimator
+import android.view.animation.DecelerateInterpolator
 
-class CapsuleOverlayService:Service(){
+class CapsuleOverlayService : Service() {
  private var wm:WindowManager?=null
  private var capsule:InfinityUCapsuleView?=null
  private val channel="uglow_active"
+ private val events=object:BroadcastReceiver(){
+  override fun onReceive(c:Context?,i:Intent?){when(i?.action){
+   ACTION_SHOW->capsule?.showNotification(i.getStringExtra(EXTRA_TITLE).orEmpty(),i.getStringExtra(EXTRA_MESSAGE).orEmpty())
+   ACTION_HIDE->capsule?.hideNotification()
+  }}
+ }
+ private val battery=object:BroadcastReceiver(){
+  override fun onReceive(c:Context?,i:Intent?){
+   val s=i?.getIntExtra(BatteryManager.EXTRA_STATUS,-1)?:-1
+   val l=i?.getIntExtra(BatteryManager.EXTRA_LEVEL,-1)?:-1
+   val scale=i?.getIntExtra(BatteryManager.EXTRA_SCALE,100)?:100
+   capsule?.setCharging(s==2||s==5,if(l>=0&&scale>0)l*100/scale else -1)
+  }
+ }
  override fun onCreate(){
   super.onCreate()
   if(Build.VERSION.SDK_INT>=26)getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel(channel,"U-Glow overlay",NotificationManager.IMPORTANCE_LOW))
-  val n=if(Build.VERSION.SDK_INT>=26)Notification.Builder(this,channel).setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("U-Glow is active").setContentText("Your Infinity-U capsule is running").setOngoing(true).build() else @Suppress("DEPRECATION") Notification.Builder(this).setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("U-Glow is active").build()
+  val n=if(Build.VERSION.SDK_INT>=26)Notification.Builder(this,channel).setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("U-Glow is active").setContentText("Infinity-U capsule").setOngoing(true).build() else @Suppress("DEPRECATION") Notification.Builder(this).setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("U-Glow is active").setOngoing(true).build()
   if(Build.VERSION.SDK_INT>=29)startForeground(41,n,android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(41,n)
-  show()
- }
- private fun show(){
+  val f=IntentFilter().apply{addAction(ACTION_SHOW);addAction(ACTION_HIDE)}
+  if(Build.VERSION.SDK_INT>=33)registerReceiver(events,f,Context.RECEIVER_NOT_EXPORTED) else @Suppress("DEPRECATION") registerReceiver(events,f)
+  @Suppress("DEPRECATION") registerReceiver(battery,IntentFilter(Intent.ACTION_BATTERY_CHANGED))
   wm=getSystemService(WINDOW_SERVICE) as WindowManager
   val v=InfinityUCapsuleView(this)
   val type=if(Build.VERSION.SDK_INT>=26)WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
-  val p=WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT,dp(76),type,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,PixelFormat.TRANSLUCENT).apply{gravity=Gravity.TOP or Gravity.CENTER_HORIZONTAL;y=dp(1)}
+  val p=WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT,dp(112),type,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,PixelFormat.TRANSLUCENT).apply{gravity=Gravity.TOP or Gravity.CENTER_HORIZONTAL;y=0}
   try{wm?.addView(v,p);capsule=v}catch(_:Exception){stopSelf()}
  }
  private fun dp(v:Int)=(v*resources.displayMetrics.density).toInt()
- override fun onDestroy(){capsule?.stop();try{capsule?.let{wm?.removeView(it)}}catch(_:Exception){};capsule=null;super.onDestroy()}
- override fun onBind(intent:Intent?):IBinder?=null
+ override fun onDestroy(){try{unregisterReceiver(events)}catch(_:Exception){};try{unregisterReceiver(battery)}catch(_:Exception){};capsule?.stop();try{capsule?.let{wm?.removeView(it)}}catch(_:Exception){};capsule=null;super.onDestroy()}
+ override fun onBind(i:Intent?):IBinder?=null
+ companion object{const val ACTION_SHOW="com.uglow.app.CAPSULE_SHOW";const val ACTION_HIDE="com.uglow.app.CAPSULE_HIDE";const val EXTRA_TITLE="capsule_title";const val EXTRA_MESSAGE="capsule_message"}
 }
-
-private class InfinityUCapsuleView(context:Context):View(context){
- private var phase=.25f
- private val paint=Paint(Paint.ANTI_ALIAS_FLAG)
- private val animator=ValueAnimator.ofFloat(.25f,1f).apply{duration=1900;repeatCount=ValueAnimator.INFINITE;repeatMode=ValueAnimator.REVERSE;interpolator=LinearInterpolator();addUpdateListener{phase=it.animatedValue as Float;invalidate()};start()}
- private val batteryReceiver=object:BroadcastReceiver(){override fun onReceive(c:Context?,i:Intent?){invalidate()}}
- init{setLayerType(View.LAYER_TYPE_HARDWARE,null);context.registerReceiver(batteryReceiver,IntentFilter(Intent.ACTION_BATTERY_CHANGED))}
- fun stop(){animator.cancel();try{context.unregisterReceiver(batteryReceiver)}catch(_:Exception){}}
- override fun onDraw(canvas:Canvas){
-  super.onDraw(canvas)
-  val d=resources.displayMetrics.density;val w=width.toFloat();val pillW=214*d;val pillH=52*d;val left=(w-pillW)/2;val top=3*d
-  val rect=RectF(left,top,left+pillW,top+pillH)
-  paint.style=Paint.Style.FILL;paint.color=Color.rgb(5,9,18);canvas.drawRoundRect(rect,pillH/2,pillH/2,paint)
-  paint.style=Paint.Style.STROKE;paint.strokeWidth=1.3f*d;paint.color=Color.argb((110+phase*90).toInt(),91,225,221);canvas.drawRoundRect(rect,pillH/2,pillH/2,paint)
-  val cx=w/2;val cy=top+pillH/2
-  val u=Path().apply{moveTo(cx-8*d,cy-11*d);lineTo(cx-8*d,cy+1*d);quadTo(cx-8*d,cy+12*d,cx,cy+12*d);quadTo(cx+8*d,cy+12*d,cx+8*d,cy+1*d);lineTo(cx+8*d,cy-11*d)}
-  paint.style=Paint.Style.STROKE;paint.strokeCap=Paint.Cap.ROUND;paint.strokeJoin=Paint.Join.ROUND;paint.strokeWidth=5*d;paint.color=Color.argb((35+phase*45).toInt(),91,225,221);canvas.drawPath(u,paint)
-  paint.strokeWidth=2*d;paint.color=Color.rgb(99,232,222);canvas.drawPath(u,paint)
-  paint.style=Paint.Style.FILL;paint.color=Color.rgb(1,4,9);canvas.drawCircle(cx,cy-9*d,2.7f*d,paint)
-  paint.textSize=9*d;paint.typeface=Typeface.create("sans-serif",Typeface.BOLD);paint.color=Color.WHITE;paint.textAlign=Paint.Align.LEFT;canvas.drawText("U-GLOW",left+16*d,cy+3*d,paint)
-  val intent=getContext().registerReceiver(null,IntentFilter(Intent.ACTION_BATTERY_CHANGED));val status=intent?.getIntExtra("status",-1)?:-1;val level=intent?.getIntExtra("level",-1)?:-1;val charging=status==2||status==5
-  paint.textSize=8*d;paint.typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL);paint.color=Color.rgb(150,170,190);paint.textAlign=Paint.Align.RIGHT
-  canvas.drawText(if(charging)"CHARGING  "+(if(level>=0)"$level%" else "") else "INFINITY-U",rect.right-15*d,cy+3*d,paint)
+private class InfinityUCapsuleView(c:Context):View(c){
+ private val d=resources.displayMetrics.density
+ private val fill=Paint(3).apply{color=Color.BLACK}
+ private val ink=Paint(3).apply{color=Color.WHITE;typeface=Typeface.create("sans-serif-medium",0)}
+ private var expansion=0f
+ private var charging=false
+ private var percent=-1
+ private var title=""
+ private var message=""
+ private var animator:ValueAnimator?=null
+ private val active get()=title.isNotBlank()||charging
+ fun showNotification(t:String,m:String){title=t;message=m;animateTo(if(active)1f else 0f)}
+ fun hideNotification(){title="";message="";animateTo(if(charging)1f else 0f)}
+ fun setCharging(on:Boolean,p:Int){charging=on;percent=p;animateTo(if(active)1f else 0f)}
+ private fun animateTo(target:Float){animator?.cancel();animator=ValueAnimator.ofFloat(expansion,target).apply{duration=if(target>expansion)360 else 280;interpolator=DecelerateInterpolator();addUpdateListener{expansion=it.animatedValue as Float;invalidate()};start()}}
+ fun stop(){animator?.cancel()}
+ override fun onDraw(c:Canvas){
+  super.onDraw(c)
+  val center=width/2f
+  val small=100f*d
+  val large=(width-28f*d).coerceAtMost(340f*d)
+  val w=small+(large-small)*expansion
+  val h=(29f+34f*expansion)*d
+  val left=center-w/2f
+  c.drawRoundRect(RectF(left,0f,left+w,h),h/2,h/2,fill)
+  // At rest this is only a plain black capsule: absolutely no text, logo, outline, or glow.
+  if(expansion<0.96f)return
+  val heading=if(title.isNotBlank())title else "Charging"
+  val sub=if(title.isNotBlank())message else if(percent>=0)"$percent%" else ""
+  ink.textSize=13f*d
+  c.drawText(trim(heading,ink,w-36*d),left+18*d,27*d,ink)
+  if(sub.isNotBlank()){ink.alpha=210;ink.textSize=10.5f*d;c.drawText(trim(sub,ink,w-36*d),left+18*d,44*d,ink);ink.alpha=255}
  }
+ private fun trim(s:String,p:Paint,max:Float):String{if(p.measureText(s)<=max)return s;var t=s;while(t.isNotEmpty()&&p.measureText("$t…")>max)t=t.dropLast(1);return "$t…"}
 }
