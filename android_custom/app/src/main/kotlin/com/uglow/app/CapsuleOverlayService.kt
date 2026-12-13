@@ -51,7 +51,7 @@ private class InfinityUCapsuleView(context:Context):View(context){
   paint.strokeWidth=2*d;paint.color=Color.rgb(99,232,222);canvas.drawPath(u,paint)
   paint.style=Paint.Style.FILL;paint.color=Color.rgb(1,4,9);canvas.drawCircle(cx,cy-9*d,2.7f*d,paint)
   paint.textSize=9*d;paint.typeface=Typeface.create("sans-serif",Typeface.BOLD);paint.color=Color.WHITE;paint.textAlign=Paint.Align.LEFT;canvas.drawText("U-GLOW",left+16*d,cy+3*d,paint)
-  val intent=registerReceiver(null,IntentFilter(Intent.ACTION_BATTERY_CHANGED));val status=intent?.getIntExtra("status",-1)?:-1;val level=intent?.getIntExtra("level",-1)?:-1;val charging=status==2||status==5
+  val intent=getContext().registerReceiver(null,IntentFilter(Intent.ACTION_BATTERY_CHANGED));val status=intent?.getIntExtra("status",-1)?:-1;val level=intent?.getIntExtra("level",-1)?:-1;val charging=status==2||status==5
   paint.textSize=8*d;paint.typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL);paint.color=Color.rgb(150,170,190);paint.textAlign=Paint.Align.RIGHT
   canvas.drawText(if(charging)"CHARGING  "+(if(level>=0)"$level%" else "") else "INFINITY-U",rect.right-15*d,cy+3*d,paint)
  }
