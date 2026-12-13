@@ -331,7 +331,8 @@ class S5LiquidBatteryPainter extends CustomPainter {
   canvas.drawRRect(cap,Paint()..color=color);
   canvas.save();
   canvas.clipRRect(RRect.fromRectAndRadius(body.deflate(4),const Radius.circular(11)));
-  final fillTop=body.bottom-8-(body.height-16)*progress.clamp(.02,1.0);
+  final level=progress.clamp(.02,1.0).toDouble();
+  final fillTop=body.bottom-8-(body.height-16)*level;
   final wave=Path()..moveTo(body.left,fillTop);
   for(double x=body.left;x<=body.right+2;x+=2){
    final y=fillTop+math.sin((x-body.left)/body.width*math.pi*2+phase*math.pi*2)*3.2;
