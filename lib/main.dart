@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -21,7 +22,7 @@ class _UGlowAppState extends State<UGlowApp> with WidgetsBindingObserver, Single
  static const api=MethodChannel('com.uglow.app/system');
  int tab=0, battery=-1; bool charging=false, overlay=false, motion=true, saver=true;
  Map<String,bool> permissionFlags={};
- double width=190, top=12; Color accent=violet; String themeName='U-Glow Original', animationPreset='Soft glow', effectStyle='Modern One UI';
+ double width=190, top=12; Color accent=violet; String themeName='U-Glow Original', animationPreset='Soft glow', effectStyle='Galaxy S5 Era';
  bool aodEnabled=false, chargingEffectsEnabled=true; bool showChargingDemo=true;
  bool get oneUI=>themeName=='One UI inspired'; Color get pageBg=>oneUI?const Color(0xFF101827):bg; Color get cardBg=>oneUI?const Color(0xFF1D2A3D):panel; Color get activeAccent=>oneUI?const Color(0xFF82AFFF):accent; double get cardRadius=>oneUI?28:20; Color get cardBorder=>oneUI?const Color(0xFF2B3A50):Colors.white10; Color get navSurface=>oneUI?const Color(0xFF151F30):const Color(0xFF0D1321);
  Timer? timer; late final AnimationController glowController;
@@ -110,7 +111,7 @@ class _UGlowAppState extends State<UGlowApp> with WidgetsBindingObserver, Single
    ]))
   ])),
   const SizedBox(height:12),
-  effect(Icons.bolt,'Galaxy S4 Era','Classic green charging glow'),
+  effect(Icons.water_drop,'Galaxy S5 Era','Animated green liquid battery with rising bubbles'),
   effect(Icons.circle_outlined,'Galaxy S6 Era','Circular charging animation'),
   effect(Icons.waves,'Galaxy S8 Era','Refined edge-to-edge glow'),
   effect(Icons.auto_awesome,'Modern One UI','Minimal charging indicator'),
@@ -138,14 +139,31 @@ class _UGlowAppState extends State<UGlowApp> with WidgetsBindingObserver, Single
  Widget _chargingPreview(){
   final Color c = !chargingEffectsEnabled
       ? Colors.white24
-      : effectStyle == 'Galaxy S4 Era'
+      : effectStyle == 'Galaxy S5 Era'
           ? const Color(0xFF67E58A)
           : effectStyle == 'Galaxy S6 Era'
               ? const Color(0xFF79B9FF)
               : effectStyle == 'Galaxy S8 Era'
                   ? const Color(0xFFB39BFF)
                   : activeAccent;
+  final bool s5Liquid = effectStyle == 'Galaxy S5 Era';
   final bool circular = effectStyle == 'Galaxy S6 Era';
+  if (s5Liquid) {
+    return AnimatedBuilder(
+      animation: glowController,
+      builder: (context, child) => Opacity(
+        opacity: chargingEffectsEnabled ? 1 : .28,
+        child: CustomPaint(
+          size: const Size(240, 112),
+          painter: S5LiquidBatteryPainter(
+            progress: (charging && battery >= 0 ? battery : 65) / 100,
+            phase: glowController.value,
+            color: c,
+          ),
+        ),
+      ),
+    );
+  }
   final Widget indicator = circular
       ? SizedBox(
           width: 74,
@@ -167,7 +185,7 @@ class _UGlowAppState extends State<UGlowApp> with WidgetsBindingObserver, Single
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  effectStyle == 'Galaxy S4 Era'
+                  effectStyle == 'Galaxy S5 Era'
                       ? 'POWER ON'
                       : effectStyle == 'Galaxy S8 Era'
                           ? 'EDGE GLOW'
@@ -270,8 +288,8 @@ class _UGlowAppState extends State<UGlowApp> with WidgetsBindingObserver, Single
       onTap:(){
         setState((){
           effectStyle=t;
-          animationPreset=t=='Galaxy S4 Era'?'Pulse':t=='Galaxy S6 Era'?'Elastic':t=='Galaxy S8 Era'?'Soft glow':'Minimal';
-          if(t=='Galaxy S4 Era')accent=const Color(0xFF67E58A);
+          animationPreset=t=='Galaxy S5 Era'?'Pulse':t=='Galaxy S6 Era'?'Elastic':t=='Galaxy S8 Era'?'Soft glow':'Minimal';
+          if(t=='Galaxy S5 Era')accent=const Color(0xFF67E58A);
           else if(oneUI)accent=const Color(0xFF78A9FF);
         });
       },
@@ -296,6 +314,45 @@ class _UGlowAppState extends State<UGlowApp> with WidgetsBindingObserver, Single
 
  Widget choice(String t,String s)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,dense:true,value:t,groupValue:themeName,onChanged:(v)=>setState(()=>themeName=v!),title:Text(t,style:const TextStyle(fontSize:13)),subtitle:Text(s,style:const TextStyle(fontSize:10,color:Colors.white38)),activeColor:accent);
  Widget slider(String t,double v,double min,double max,ValueChanged<double> cb)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(t+'  '+v.round().toString(),style:const TextStyle(fontSize:11,color:Colors.white70)),Slider(value:v.clamp(min,max),min:min,max:max,onChanged:cb,activeColor:accent)]);
+}
+
+class S5LiquidBatteryPainter extends CustomPainter {
+ final double progress;
+ final double phase;
+ final Color color;
+ S5LiquidBatteryPainter({required this.progress,required this.phase,required this.color});
+ @override
+ void paint(Canvas canvas, Size size) {
+  final body=Rect.fromLTWH(65,18,108,68);
+  final radius=RRect.fromRectAndRadius(body,const Radius.circular(15));
+  final outline=Paint()..color=color.withValues(alpha:.95)..style=PaintingStyle.stroke..strokeWidth=3;
+  final cap=RRect.fromRectAndRadius(Rect.fromLTWH(175,38,8,28),const Radius.circular(3));
+  canvas.drawRRect(radius,outline);
+  canvas.drawRRect(cap,Paint()..color=color);
+  canvas.save();
+  canvas.clipRRect(RRect.fromRectAndRadius(body.deflate(4),const Radius.circular(11)));
+  final fillTop=body.bottom-8-(body.height-16)*progress.clamp(.02,1.0);
+  final wave=Path()..moveTo(body.left,fillTop);
+  for(double x=body.left;x<=body.right+2;x+=2){
+   final y=fillTop+math.sin((x-body.left)/body.width*math.pi*2+phase*math.pi*2)*3.2;
+   wave.lineTo(x,y);
+  }
+  wave..lineTo(body.right,body.bottom)..lineTo(body.left,body.bottom)..close();
+  canvas.drawPath(wave,Paint()..color=color.withValues(alpha:.8));
+  final bubblePaint=Paint()..color=Colors.white.withValues(alpha:.8);
+  for(int i=0;i<5;i++){
+   final x=body.left+14+((i*19+phase*37)%78);
+   final y=body.bottom-9-((phase*48+i*13)%math.max(12.0,(body.height-18)*progress.clamp(.02,1.0)));
+   canvas.drawCircle(Offset(x,y),1.4+(i%2)*.7,bubblePaint);
+  }
+  canvas.restore();
+  final text=TextPainter(text:TextSpan(text:'${(progress*100).round()}%',style:TextStyle(color:Colors.white,fontSize:13,fontWeight:FontWeight.w700,letterSpacing:1)),textDirection:TextDirection.ltr)..layout();
+  text.paint(canvas,Offset((size.width-text.width)/2,92));
+  final bolt=TextPainter(text:const TextSpan(text:'⚡',style:TextStyle(fontSize:25,color:Color(0xFFB9FFC8))),textDirection:TextDirection.ltr)..layout();
+  bolt.paint(canvas,Offset((size.width-bolt.width)/2,39));
+ }
+ @override
+ bool shouldRepaint(covariant S5LiquidBatteryPainter old)=>old.progress!=progress||old.phase!=phase||old.color!=color;
 }
 
 class InfinityUGlyphPainter extends CustomPainter{
