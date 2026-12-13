@@ -136,8 +136,95 @@ class _UGlowAppState extends State<UGlowApp> with WidgetsBindingObserver, Single
   card(const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Screen-wake accent',style:TextStyle(fontWeight:FontWeight.bold)),SizedBox(height:7),Text('Decorative effects can respond to supported screen events. Android does not let ordinary apps detect fingerprint success itself.',style:TextStyle(color:Colors.white60,fontSize:12,height:1.5))]))
  ]);
  Widget _chargingPreview(){
-  final c=chargingEffectsEnabled?(effectStyle=='Galaxy S4 Era'?const Color(0xFF67E58A):effectStyle=='Galaxy S6 Era'?const Color(0xFF79B9FF):effectStyle=='Galaxy S8 Era'?const Color(0xFFB39BFF):activeAccent):Colors.white24;
-  return SizedBox(height:112,width:double.infinity,child:Center(child:AnimatedOpacity(opacity:chargingEffectsEnabled?1:.28,duration:const Duration(milliseconds:250),child:AnimatedContainer(duration:const Duration(milliseconds:300),width:effectStyle=='Galaxy S6 Era'?104:230,height:effectStyle=='Galaxy S6 Era'?104:72,decoration:BoxDecoration(color:const Color(0xFF0A1422),borderRadius:BorderRadius.circular(effectStyle=='Galaxy S6 Era'?60:25),border:Border.all(color:c,width:effectStyle=='Galaxy S6 Era'?3:1.5),boxShadow:[BoxShadow(color:c.withValues(alpha:chargingEffectsEnabled ? 0.22 : 0.0),blurRadius:22,spreadRadius:2)]),child:effectStyle=='Galaxy S6 Era'?Stack(alignment:Alignment.center,children:[SizedBox(width:74,height:74,child:CircularProgressIndicator(value:charging?((battery<0?65:battery)/100):.65,strokeWidth:5,color:c,backgroundColor:Colors.white10)),Icon(Icons.bolt_rounded,color:c,size:29)]):Row(mainAxisAlignment:MainAxisAlignment.center,children:[Icon(Icons.bolt_rounded,color:c,size:effectStyle=='Galaxy S4 Era'?31:25),const SizedBox(width:9),Column(mainAxisAlignment:MainAxisAlignment.center,crossAxisAlignment:CrossAxisAlignment.start,children:[Text(effectStyle=='Galaxy S4 Era'?'POWER ON':effectStyle=='Galaxy S8 Era'?'EDGE GLOW':'CHARGING',style:TextStyle(color:c,fontWeight:FontWeight.w800,fontSize:11,letterSpacing:1)),Text(charging?'BATTERY ${battery<0?'--':battery}%':'BATTERY 65%',style:const TextStyle(color:Colors.white70,fontSize:9))])]))));
+  final Color c = !chargingEffectsEnabled
+      ? Colors.white24
+      : effectStyle == 'Galaxy S4 Era'
+          ? const Color(0xFF67E58A)
+          : effectStyle == 'Galaxy S6 Era'
+              ? const Color(0xFF79B9FF)
+              : effectStyle == 'Galaxy S8 Era'
+                  ? const Color(0xFFB39BFF)
+                  : activeAccent;
+  final bool circular = effectStyle == 'Galaxy S6 Era';
+  final Widget indicator = circular
+      ? SizedBox(
+          width: 74,
+          height: 74,
+          child: CircularProgressIndicator(
+            value: charging ? ((battery < 0 ? 65 : battery) / 100) : .65,
+            strokeWidth: 5,
+            color: c,
+            backgroundColor: Colors.white10,
+          ),
+        )
+      : Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.bolt_rounded, color: c, size: 27),
+            const SizedBox(width: 9),
+            Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  effectStyle == 'Galaxy S4 Era'
+                      ? 'POWER ON'
+                      : effectStyle == 'Galaxy S8 Era'
+                          ? 'EDGE GLOW'
+                          : 'CHARGING',
+                  style: TextStyle(
+                    color: c,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 11,
+                    letterSpacing: 1,
+                  ),
+                ),
+                Text(
+                  charging
+                      ? 'BATTERY ${battery < 0 ? '--' : '$battery%'}'
+                      : 'BATTERY 65%',
+                  style: const TextStyle(color: Colors.white70, fontSize: 9),
+                ),
+              ],
+            ),
+          ],
+        );
+  return SizedBox(
+    height: 112,
+    width: double.infinity,
+    child: Center(
+      child: AnimatedOpacity(
+        opacity: chargingEffectsEnabled ? 1 : .28,
+        duration: const Duration(milliseconds: 250),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          width: circular ? 104 : 230,
+          height: circular ? 104 : 72,
+          decoration: BoxDecoration(
+            color: const Color(0xFF0A1422),
+            borderRadius: BorderRadius.circular(circular ? 60 : 25),
+            border: Border.all(color: c, width: circular ? 3 : 1.5),
+            boxShadow: [
+              BoxShadow(
+                color: c.withValues(alpha: chargingEffectsEnabled ? .22 : 0),
+                blurRadius: 22,
+                spreadRadius: 2,
+              ),
+            ],
+          ),
+          child: circular
+              ? Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    indicator,
+                    Icon(Icons.bolt_rounded, color: c, size: 29),
+                  ],
+                )
+              : indicator,
+        ),
+      ),
+    ),
+  );
  }
  Future<void> showAodDemo() async {await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>AodDemoScreen(accent:activeAccent,battery:battery,charging:charging)));}
  Widget advanced()=>ListView(padding:const EdgeInsets.all(18),children:[eyebrow('DEVICE CARE'),heading('Advanced'),toggle('Low-power behavior','Pause animations when hidden',saver,(v){setState(()=>saver=v);syncMotion();}),toggle('Reduce motion','Use simpler transitions',!motion,(v){setState(()=>motion=!v);syncMotion();}),card(const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Performance notes',style:TextStyle(fontWeight:FontWeight.bold)),SizedBox(height:8),Text('Designed to avoid constant polling and heavy blur. The overlay still uses memory, battery, and GPU time while visible. On budget hardware, keep effects subtle.',style:TextStyle(color:Colors.white60,fontSize:12,height:1.5)),SizedBox(height:12),Text('Target device: Samsung Galaxy A15 5G. Android permission behavior varies by One UI version.',style:TextStyle(color:Colors.white60,fontSize:12,height:1.5))]))]);
@@ -227,4 +314,90 @@ class InfinityUGlyphPainter extends CustomPainter{
   canvas.drawCircle(Offset(size.width/2-.7,size.height*.19-.7),.7,glint);
  }
  @override bool shouldRepaint(covariant InfinityUGlyphPainter old)=>old.color!=color||old.glow!=glow;
+}
+
+
+class AodDemoScreen extends StatelessWidget {
+ final Color accent;
+ final int battery;
+ final bool charging;
+ const AodDemoScreen({
+  super.key,
+  required this.accent,
+  required this.battery,
+  required this.charging,
+ });
+
+ @override
+ Widget build(BuildContext context) {
+  final String level = battery < 0 ? '--' : '$battery%';
+  return Scaffold(
+   backgroundColor: const Color(0xFF02050B),
+   body: GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: () => Navigator.of(context).pop(),
+    child: SafeArea(
+     child: Center(
+      child: Column(
+       mainAxisSize: MainAxisSize.min,
+       children: [
+        CustomPaint(
+         size: const Size(42, 46),
+         painter: InfinityUGlyphPainter(color: accent, glow: .45),
+        ),
+        const SizedBox(height: 24),
+        Text(
+         TimeOfDay.now().format(context),
+         style: const TextStyle(
+          color: Colors.white,
+          fontSize: 58,
+          fontWeight: FontWeight.w300,
+          letterSpacing: 2,
+         ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+         DateTime.now().toLocal().toString().split(' ').first,
+         style: const TextStyle(
+          color: Colors.white54,
+          fontSize: 12,
+          letterSpacing: 1.5,
+         ),
+        ),
+        const SizedBox(height: 28),
+        Row(
+         mainAxisSize: MainAxisSize.min,
+         children: [
+          Icon(
+           charging ? Icons.bolt_rounded : Icons.battery_5_bar_rounded,
+           color: charging ? aqua : accent,
+          ),
+          const SizedBox(width: 8),
+          Text(
+           charging ? 'CHARGING  $level' : 'BATTERY  $level',
+           style: TextStyle(
+            color: charging ? aqua : accent,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1,
+           ),
+          ),
+         ],
+        ),
+        const SizedBox(height: 42),
+        const Text(
+         'TAP ANYWHERE TO CLOSE',
+         style: TextStyle(
+          color: Colors.white30,
+          fontSize: 9,
+          letterSpacing: 1.4,
+         ),
+        ),
+       ],
+      ),
+     ),
+    ),
+   ),
+  );
+ }
 }
