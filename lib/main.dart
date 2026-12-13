@@ -22,7 +22,7 @@ class _UGlowAppState extends State<UGlowApp> with WidgetsBindingObserver, Single
  int tab=0, battery=-1; bool charging=false, overlay=false, motion=true, saver=true;
  Map<String,bool> permissionFlags={};
  double width=190, top=12; Color accent=violet; String themeName='U-Glow Original', animationPreset='Soft glow', effectStyle='Modern One UI';
- bool get oneUI=>themeName=='One UI inspired'; Color get pageBg=>oneUI?const Color(0xFF0B111D):bg; Color get cardBg=>oneUI?const Color(0xFF182334):panel; Color get activeAccent=>oneUI?const Color(0xFF78A9FF):accent; double get cardRadius=>oneUI?27:20;
+ bool get oneUI=>themeName=='One UI inspired'; Color get pageBg=>oneUI?const Color(0xFF0B111D):bg; Color get cardBg=>oneUI?const Color(0xFF182334):panel; Color get activeAccent=>accent; double get cardRadius=>oneUI?27:20;
  Timer? timer; late final AnimationController glowController;
  void syncMotion(){if(motion&&!saver){if(!glowController.isAnimating)glowController.repeat(reverse:true);}else{glowController.stop();glowController.value=.35;}}
  @override void initState(){super.initState();glowController=AnimationController(vsync:this,duration:const Duration(milliseconds:1500))..repeat(reverse:true);WidgetsBinding.instance.addObserver(this);readBattery();refreshPermissions();timer=Timer.periodic(const Duration(seconds:30),(_)=>readBattery());}
@@ -36,11 +36,76 @@ class _UGlowAppState extends State<UGlowApp> with WidgetsBindingObserver, Single
  Widget body()=>[home(),appearance(),permissions(),effects(),advanced()][tab];
  Widget home()=>ListView(padding:const EdgeInsets.all(18),children:[eyebrow('YOUR LIVE SETUP'),const SizedBox(height:12),capsule(),const SizedBox(height:14),Row(children:[Expanded(child:stat(Icons.battery_5_bar,'BATTERY',battery<0?'--':battery.toString()+'%',charging?'Charging':'On battery')),const SizedBox(width:10),Expanded(child:stat(Icons.blur_on,'CAPSULE',overlay?'Active':'Paused','Floating display'))]),const SizedBox(height:18),heading('Quick controls'),toggle('Floating capsule','Show over other apps',overlay,(v)async{final ok=await action(v?'startOverlay':'stopOverlay');if(!mounted)return;setState(()=>overlay=v&&ok);}),toggle('Smooth animations','Use motion effects',motion,(v)=>setState(()=>motion=v)),toggle('Battery-friendly mode','Reduce background work',saver,(v)=>setState(()=>saver=v)),note('The preview works here. The floating capsule requires Android’s Display over other apps permission.')]);
  Widget capsule()=>AnimatedBuilder(animation:glowController,builder:(context,child){final raw=glowController.value;final double pulse;if(!motion||saver||animationPreset=='Minimal'){pulse=0.15;}else if(animationPreset=='Elastic'){pulse=Curves.elasticOut.transform(raw).clamp(0.0,1.0).toDouble();}else if(animationPreset=='Pulse'){pulse=raw;}else{pulse=0.25+raw*0.45;}return AnimatedContainer(duration:const Duration(milliseconds:180),padding:const EdgeInsets.all(18),decoration:BoxDecoration(gradient:const LinearGradient(colors:[Color(0xFF202943),Color(0xFF111827)]),borderRadius:BorderRadius.circular(25),border:Border.all(color:activeAccent.withValues(alpha:.3)),boxShadow:[BoxShadow(color:accent.withValues(alpha:.08+pulse*.12),blurRadius:10+pulse*12)]),child:Column(children:[Row(children:[eyebrow('INFINITY-U CAPSULE'),const Spacer(),pill(overlay?'RUNNING':'PREVIEW',overlay?aqua:accent)]),const SizedBox(height:20),AnimatedContainer(duration:const Duration(milliseconds:180),width:width.clamp(150,260),height:48,decoration:BoxDecoration(color:Colors.black,borderRadius:BorderRadius.circular(30),border:Border.all(color:effectStyle=='Galaxy S4 Era'?const Color(0xFF67E58A):(charging?aqua:activeAccent).withValues(alpha:.45+pulse*.45),width:1+pulse),boxShadow:[BoxShadow(color:(effectStyle=='Galaxy S4 Era'?const Color(0xFF67E58A):(charging?aqua:activeAccent)).withValues(alpha:.12+pulse*.3),blurRadius:12+pulse*20,spreadRadius:pulse*1.5)]),child:Row(mainAxisAlignment:MainAxisAlignment.center,children:[AnimatedSwitcher(duration:const Duration(milliseconds:350),transitionBuilder:(c,a)=>ScaleTransition(scale:a,child:c),child:Icon(charging?Icons.bolt:(effectStyle=='Galaxy S6 Era'?Icons.circle_outlined:Icons.circle),key:ValueKey('$charging-$effectStyle'),color:charging?aqua:activeAccent,size:17)),const SizedBox(width:8),AnimatedSwitcher(duration:const Duration(milliseconds:350),transitionBuilder:(c,a)=>FadeTransition(opacity:a,child:c),child:Text(charging?'Charging  •  '+(battery<0?'--':battery.toString()+'%'):'U-Glow is ready',key:ValueKey('$charging-$battery-$effectStyle'),style:const TextStyle(fontSize:12,fontWeight:FontWeight.w600)))])),const SizedBox(height:12),Text(charging?'$effectStyle charging preview':'$animationPreset capsule preview',style:const TextStyle(color:Colors.white38,fontSize:11))]));});
- Widget appearance()=>ListView(padding:const EdgeInsets.all(18),children:[eyebrow('MAKE IT YOURS'),heading('Appearance studio'),card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('App interface',style:TextStyle(fontWeight:FontWeight.bold)),choice('U-Glow Original','Frosted panels and soft glow'),choice('One UI inspired','Clean Samsung-style surfaces')])),const SizedBox(height:12),card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Accent color',style:TextStyle(fontWeight:FontWeight.bold)),const SizedBox(height:14),Wrap(spacing:14,children:[violet,aqua,const Color(0xFFFF9BCB),const Color(0xFFFFC56F),const Color(0xFF9EE58F)].map((c)=>GestureDetector(onTap:()=>setState(()=>accent=c),child:Container(width:30,height:30,decoration:BoxDecoration(color:c,shape:BoxShape.circle,border:Border.all(color:accent==c?Colors.white:Colors.transparent,width:3))))).toList()),const SizedBox(height:12),slider('Capsule width',width,150,260,(v)=>setState(()=>width=v)),const Text('Floating capsule position controls will be enabled when overlay positioning is connected.',style:TextStyle(color:Colors.white38,fontSize:10))])),const SizedBox(height:12),card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[const Text('Animation preset',style:TextStyle(fontWeight:FontWeight.bold)),Wrap(spacing:8,children:['Soft glow','Elastic','Minimal','Pulse'].map((s)=>ChoiceChip(label:Text(s),selected:animationPreset==s,onSelected:(_)=>setState(()=>animationPreset=s))).toList())]))]);
+ Widget appearance()=>ListView(padding:const EdgeInsets.all(18),children:[
+  eyebrow('MAKE IT YOURS'),
+  heading('Appearance studio'),
+  card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    Row(children:[const Expanded(child:Text('LIVE CAPSULE PREVIEW',style:TextStyle(fontWeight:FontWeight.bold,fontSize:12))),pill('LIVE',aqua)]),
+    const SizedBox(height:12),
+    capsule(),
+    const SizedBox(height:8),
+    const Text('Changes below update this preview immediately.',style:TextStyle(color:Colors.white54,fontSize:10))
+  ])),
+  const SizedBox(height:12),
+  card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    const Text('App interface',style:TextStyle(fontWeight:FontWeight.bold)),
+    choice('U-Glow Original','Frosted panels and soft glow'),
+    choice('One UI inspired','Samsung-style surfaces, rounded cards and clean spacing'),
+    const SizedBox(height:8),
+    Container(padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:oneUI?const Color(0xFF24354D):const Color(0xFF24243B),borderRadius:BorderRadius.circular(oneUI?22:16),border:Border.all(color:activeAccent.withValues(alpha:.35))),
+      child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(oneUI?'ONE UI COMPONENT PREVIEW':'U-GLOW COMPONENT PREVIEW',style:TextStyle(color:activeAccent,fontSize:9,fontWeight:FontWeight.w800,letterSpacing:1)),
+        const SizedBox(height:10),
+        Row(children:[Expanded(child:Text(oneUI?'Device care':'Glow controls',style:const TextStyle(fontWeight:FontWeight.bold))),Switch(value:true,onChanged:(_){},activeColor:activeAccent)]),
+        Row(children:[Expanded(child:Text(oneUI?'Rounded system-style button':'Frosted action button',style:const TextStyle(fontSize:11,color:Colors.white70))),FilledButton(onPressed:(){},style:FilledButton.styleFrom(backgroundColor:activeAccent,foregroundColor:bg),child:const Text('Preview'))])
+      ])
+    )
+  ])),
+  const SizedBox(height:12),
+  card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    const Text('Accent color',style:TextStyle(fontWeight:FontWeight.bold)),
+    const SizedBox(height:14),
+    Wrap(spacing:14,children:[violet,aqua,const Color(0xFFFF9BCB),const Color(0xFFFFC56F),const Color(0xFF9EE58F),const Color(0xFF78A9FF)].map((c)=>GestureDetector(onTap:()=>setState(()=>accent=c),child:Container(width:30,height:30,decoration:BoxDecoration(color:c,shape:BoxShape.circle,border:Border.all(color:accent==c?Colors.white:Colors.transparent,width:3))))).toList()),
+    const SizedBox(height:12),
+    slider('Capsule width',width,150,260,(v)=>setState(()=>width=v)),
+    const Text('Floating position controls will be connected to the Android overlay separately.',style:TextStyle(color:Colors.white38,fontSize:10))
+  ])),
+  const SizedBox(height:12),
+  card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+    const Text('Animation preset',style:TextStyle(fontWeight:FontWeight.bold)),
+    const SizedBox(height:8),
+    Wrap(spacing:8,children:['Soft glow','Elastic','Minimal','Pulse'].map((s)=>ChoiceChip(label:Text(s),selected:animationPreset==s,onSelected:(_)=>setState(()=>animationPreset=s))).toList())
+  ]))
+ ]);
+
  Widget permissions()=>ListView(padding:const EdgeInsets.all(18),children:[eyebrow('ANDROID INTEGRATION'),heading('Permissions'),note('These indicators show the permission state reported by Android. Return to U-Glow after changing a setting to refresh it.'),const SizedBox(height:12),permission(Icons.layers,'Display over other apps','Required for floating capsule','Open settings','openOverlaySettings','overlay'),permission(Icons.notifications_active,'Notification access','Allows supported media and activity integration','Open settings','openNotificationSettings','notificationAccess'),permission(Icons.notifications,'Allow notifications','Allows U-Glow to show its service notice','Allow','requestNotificationPermission','notifications'),permission(Icons.battery_saver,'Ignore battery optimizations','Optional. Android may still manage background activity','Open settings','openBatterySettings','batteryExempt'),const SizedBox(height:8),OutlinedButton.icon(onPressed:refreshPermissions,icon:const Icon(Icons.refresh),label:const Text('Refresh permission status'))]);
  Widget effects()=>ListView(padding:const EdgeInsets.all(18),children:[eyebrow('MOTION & PERSONALITY'),heading('Effects studio'),effect(Icons.bolt,'Galaxy S4 Era','Classic green charging glow'),effect(Icons.circle_outlined,'Galaxy S6 Era','Circular charging animation'),effect(Icons.waves,'Galaxy S8 Era','Refined edge-to-edge glow'),effect(Icons.auto_awesome,'Modern One UI','Minimal charging indicator'),card(const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Screen-wake accent',style:TextStyle(fontWeight:FontWeight.bold)),SizedBox(height:7),Text('Decorative effects can respond to supported screen events. Android does not let ordinary apps detect fingerprint success itself.',style:TextStyle(color:Colors.white60,fontSize:12,height:1.5)),SizedBox(height:12),Text('AOD-INSPIRED PREVIEW',style:TextStyle(color:aqua,fontWeight:FontWeight.bold,fontSize:10)),SizedBox(height:7),Text('An in-app always-on-style preview is possible. Replacing Samsung’s secure Always On Display is not.',style:TextStyle(color:Colors.white60,fontSize:12,height:1.5))]))]);
  Widget advanced()=>ListView(padding:const EdgeInsets.all(18),children:[eyebrow('DEVICE CARE'),heading('Advanced'),toggle('Low-power behavior','Pause animations when hidden',saver,(v)=>setState(()=>saver=v)),toggle('Reduce motion','Use simpler transitions',!motion,(v)=>setState(()=>motion=!v)),card(const Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text('Performance notes',style:TextStyle(fontWeight:FontWeight.bold)),SizedBox(height:8),Text('Designed to avoid constant polling and heavy blur. The overlay still uses memory, battery, and GPU time while visible. On budget hardware, keep effects subtle.',style:TextStyle(color:Colors.white60,fontSize:12,height:1.5)),SizedBox(height:12),Text('Target device: Samsung Galaxy A15 5G. Android permission behavior varies by One UI version.',style:TextStyle(color:Colors.white60,fontSize:12,height:1.5))]))]);
- Widget nav(){const labels=['Home','Appearance','Permissions','Effects','Advanced'];const icons=[Icons.home,Icons.palette,Icons.tune,Icons.auto_awesome,Icons.settings];return Container(padding:const EdgeInsets.symmetric(vertical:8),decoration:BoxDecoration(color:oneUI?const Color(0xFF111B2B):const Color(0xFF0D1321),border:const Border(top:BorderSide(color:Colors.white10))),child:Row(children:List.generate(5,(i)=>Expanded(child:InkWell(onTap:()=>setState(()=>tab=i),child:AnimatedContainer(duration:const Duration(milliseconds:220),margin:const EdgeInsets.symmetric(horizontal:3),padding:const EdgeInsets.symmetric(vertical:6),decoration:BoxDecoration(color:tab==i?activeAccent.withValues(alpha:.13):Colors.transparent,borderRadius:BorderRadius.circular(18)),child:Column(mainAxisSize:MainAxisSize.min,children:[AnimatedScale(scale:tab==i?1.12:1,duration:const Duration(milliseconds:180),child:Icon(icons[i],size:19,color:tab==i?activeAccent:Colors.white38)),const SizedBox(height:4),Text(labels[i],style:TextStyle(fontSize:9,fontWeight:tab==i?FontWeight.bold:FontWeight.normal,color:tab==i?Colors.white:Colors.white38))]))))));}
+ Widget nav(){
+  const labels=['Home','Appearance','Permissions','Effects','Advanced'];
+  const icons=[Icons.home,Icons.palette,Icons.tune,Icons.auto_awesome,Icons.settings];
+  return Container(
+    padding:const EdgeInsets.symmetric(vertical:8),
+    decoration:BoxDecoration(color:oneUI?const Color(0xFF111B2B):const Color(0xFF0D1321),border:const Border(top:BorderSide(color:Colors.white10))),
+    child:Row(children:List.generate(5,(i){
+      return Expanded(child:InkWell(
+        onTap:()=>setState(()=>tab=i),
+        child:AnimatedContainer(
+          duration:const Duration(milliseconds:220),
+          margin:const EdgeInsets.symmetric(horizontal:3),
+          padding:const EdgeInsets.symmetric(vertical:6),
+          decoration:BoxDecoration(color:tab==i?activeAccent.withValues(alpha:.13):Colors.transparent,borderRadius:BorderRadius.circular(18)),
+          child:Column(mainAxisSize:MainAxisSize.min,children:[
+            AnimatedScale(scale:tab==i?1.12:1,duration:const Duration(milliseconds:180),child:Icon(icons[i],size:19,color:tab==i?activeAccent:Colors.white38)),
+            const SizedBox(height:4),
+            Text(labels[i],style:TextStyle(fontSize:9,fontWeight:tab==i?FontWeight.bold:FontWeight.normal,color:tab==i?Colors.white:Colors.white38))
+          ])
+        )
+      ));
+    }))
+  );
+ }
+
  Widget eyebrow(String s)=>Text(s,style:TextStyle(color:activeAccent,fontSize:9,fontWeight:FontWeight.w800,letterSpacing:1.7));
  Widget heading(String s)=>Padding(padding:const EdgeInsets.only(top:8,bottom:13),child:Text(s,style:const TextStyle(fontSize:23,fontWeight:FontWeight.w800)));
  Widget card(Widget w)=>AnimatedContainer(duration:const Duration(milliseconds:220),padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:cardBg,borderRadius:BorderRadius.circular(cardRadius),border:Border.all(color:oneUI?const Color(0xFF29384D):Colors.white10)),child:w);
@@ -49,7 +114,39 @@ class _UGlowAppState extends State<UGlowApp> with WidgetsBindingObserver, Single
  Widget stat(IconData i,String t,String v,String sub)=>card(Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Icon(i,color:activeAccent),const SizedBox(height:8),Text(t,style:const TextStyle(color:Colors.white38,fontSize:9)),Text(v,style:const TextStyle(fontSize:21,fontWeight:FontWeight.w800)),Text(sub,style:const TextStyle(color:Colors.white38,fontSize:10))]));
  Widget toggle(String t,String s,bool v,ValueChanged<bool> cb)=>Padding(padding:const EdgeInsets.only(bottom:9),child:card(Row(children:[Icon(Icons.tune,color:accent),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(t,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:13)),Text(s,style:const TextStyle(color:Colors.white38,fontSize:10))])),Switch(value:v,onChanged:cb,activeColor:activeAccent)])));
  Widget permission(IconData i,String t,String s,String b,String method,String key)=>Padding(padding:const EdgeInsets.only(bottom:9),child:card(Row(children:[Icon(i,color:accent),const SizedBox(width:10),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(t,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:12)),Text(s,style:const TextStyle(color:Colors.white38,fontSize:10)),const SizedBox(height:5),Row(children:[Icon(permissionFlags[key]==true?Icons.check_circle:Icons.cancel,color:permissionFlags[key]==true?aqua:Colors.orangeAccent,size:14),const SizedBox(width:5),Text(permissionFlags[key]==true?'Allowed':'Not allowed',style:TextStyle(color:permissionFlags[key]==true?aqua:Colors.orangeAccent,fontSize:10,fontWeight:FontWeight.w700))])])),TextButton(onPressed:()=>action(method),child:Text(b,style:TextStyle(color:activeAccent,fontSize:10)))])));
- Widget effect(IconData i,String t,String s)=>Padding(padding:const EdgeInsets.only(bottom:9),child:InkWell(borderRadius:BorderRadius.circular(cardRadius),onTap:(){setState((){effectStyle=t;animationPreset=t=='Galaxy S4 Era'?'Pulse':t=='Galaxy S6 Era'?'Elastic':t=='Galaxy S8 Era'?'Soft glow':'Minimal';if(t=='Galaxy S4 Era')accent=const Color(0xFF67E58A);else if(oneUI)accent=const Color(0xFF78A9FF);});},child:AnimatedContainer(duration:const Duration(milliseconds:220),padding:const EdgeInsets.all(15),decoration:BoxDecoration(color:cardBg,borderRadius:BorderRadius.circular(cardRadius),border:Border.all(color:effectStyle==t?activeAccent:Colors.white10,width:effectStyle==t?1.5:1)),child:Row(children:[Icon(i,color:effectStyle==t?activeAccent:Colors.white54,size:24),const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(t,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:13)),Text(s,style:const TextStyle(color:Colors.white54,fontSize:10)),Text(effectStyle==t?'SELECTED • PREVIEW UPDATED':'TAP TO PREVIEW',style:TextStyle(color:activeAccent,fontSize:8,fontWeight:FontWeight.bold))])),if(effectStyle==t)Icon(Icons.check_circle,color:activeAccent,size:19)])))));
+ Widget effect(IconData i,String t,String s){
+  final selected=effectStyle==t;
+  return Padding(
+    padding:const EdgeInsets.only(bottom:9),
+    child:InkWell(
+      borderRadius:BorderRadius.circular(cardRadius),
+      onTap:(){
+        setState((){
+          effectStyle=t;
+          animationPreset=t=='Galaxy S4 Era'?'Pulse':t=='Galaxy S6 Era'?'Elastic':t=='Galaxy S8 Era'?'Soft glow':'Minimal';
+          if(t=='Galaxy S4 Era')accent=const Color(0xFF67E58A);
+          else if(oneUI)accent=const Color(0xFF78A9FF);
+        });
+      },
+      child:AnimatedContainer(
+        duration:const Duration(milliseconds:220),
+        padding:const EdgeInsets.all(15),
+        decoration:BoxDecoration(color:cardBg,borderRadius:BorderRadius.circular(cardRadius),border:Border.all(color:selected?activeAccent:Colors.white10,width:selected?1.5:1)),
+        child:Row(children:[
+          Icon(i,color:selected?activeAccent:Colors.white54,size:24),
+          const SizedBox(width:12),
+          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text(t,style:const TextStyle(fontWeight:FontWeight.bold,fontSize:13)),
+            Text(s,style:const TextStyle(color:Colors.white54,fontSize:10)),
+            Text(selected?'SELECTED • PREVIEW UPDATED':'TAP TO PREVIEW',style:TextStyle(color:activeAccent,fontSize:8,fontWeight:FontWeight.bold))
+          ])),
+          if(selected) Icon(Icons.check_circle,color:activeAccent,size:19)
+        ])
+      )
+    )
+  );
+ }
+
  Widget choice(String t,String s)=>RadioListTile<String>(contentPadding:EdgeInsets.zero,dense:true,value:t,groupValue:themeName,onChanged:(v)=>setState(()=>themeName=v!),title:Text(t,style:const TextStyle(fontSize:13)),subtitle:Text(s,style:const TextStyle(fontSize:10,color:Colors.white38)),activeColor:accent);
  Widget slider(String t,double v,double min,double max,ValueChanged<double> cb)=>Column(crossAxisAlignment:CrossAxisAlignment.start,children:[Text(t+'  '+v.round().toString(),style:const TextStyle(fontSize:11,color:Colors.white70)),Slider(value:v.clamp(min,max),min:min,max:max,onChanged:cb,activeColor:accent)]);
 }
